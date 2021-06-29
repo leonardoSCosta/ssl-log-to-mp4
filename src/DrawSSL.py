@@ -267,6 +267,13 @@ class DrawSSL(object):
                               scaled_field[1] + 3/2*adj_border[1]))
         ref_cmd.draw(self.surface)
 
+    def draw_referee_stage(self, scaled_field: np.array, adj_border: np.array):
+        ref_cmd = gz.text(f'{self.referee_data.stage}', fontfamily='Arial',
+                          fontsize=25, fontweight='bold', fill=BLACK_C,
+                          xy=(adj_border[0],
+                              scaled_field[1] + 3/2*adj_border[1]))
+        ref_cmd.draw(self.surface)
+
 # =============================================================================
 
     def update_robots(self, robots: [Robot], team: str):
