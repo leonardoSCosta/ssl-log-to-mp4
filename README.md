@@ -1,0 +1,41 @@
+# SSL Log to MP4 Converter
+
+Tool that converts an SSL log (.log or .gz) to an MP4 video
+
+## Dependencies
+
+- Python 3.8.5+
+  - gizeh
+  - moviepy
+  - numpy
+
+The dependencies can be install using the following command:
+
+```shell
+pip3 install gizeh moviepy numpy
+```
+
+ or
+
+```shell
+python3.8 -m pip install gizeh moviepy numpy
+```
+
+## Usage
+
+The tool can be run with the following command:
+
+```shell
+python3.8 src/LogConverter.py -f path_to_log_file.log.gz
+```
+
+or, if you have python3.8 in you /usr/bin:
+
+```shell
+./src/LogConverter.py -f path_to_log_file.log.gz
+```
+
+The video will be saved in the same folder as the log file, an example
+of the output of this tool can be seen below.
+
+[Video Output](./etc/example.mp4)

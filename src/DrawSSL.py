@@ -5,7 +5,6 @@ import numpy as np
 from math import sqrt, acos, pi, trunc, cos, sin
 
 from aux.RobotBall import Robot, Position, BLUE_TEAM, YELLOW_TEAM, BALL, INF
-
 from aux.utils import red_print, blue_print, green_print, purple_print
 
 FIELD_LINE_PEN_SZ = 6
