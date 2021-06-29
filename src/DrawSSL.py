@@ -10,6 +10,7 @@ from aux.utils import red_print, blue_print, green_print, purple_print
 FIELD_LINE_PEN_SZ = 6
 SCREEN_SIZE = [1024, 768]
 FIELD_BORDER = 500
+CARD_SZ = [150, 200]
 
 BALL_RADIUS = 21.5
 BOT_RADIUS = 90
@@ -126,7 +127,6 @@ class DrawSSL(object):
 
 # =============================================================================
 
-
     def draw_ball(self, scaled_field: np.array):
         ball_p = self.scale(self.ball, scaled_field)
 
@@ -212,23 +212,60 @@ class DrawSSL(object):
 
     def show_referee_data(self, scaled_field):
         adj_border = self.scale_val(FIELD_BORDER)
-        blue_score = f'{self.referee_data.names[BLUE_TEAM]} {self.referee_data.goals[BLUE_TEAM]}'
-        yellow_score = f'{self.referee_data.goals[YELLOW_TEAM]} {self.referee_data.names[YELLOW_TEAM]}'
 
-        blue_text = gz.text(blue_score, fontfamily='Arial', fontsize=25,
-                            fontweight='bold', fill=BLUE_C,
-                            xy=(adj_border[0] + scaled_field[0]/4, adj_border[1]/2))
-        yellow_text = gz.text(yellow_score, fontfamily='Arial', fontsize=25,
-                              fontweight='bold', fill=YELLOW_C,
-                              xy=(adj_border[0] + 3/4*scaled_field[0], adj_border[1]/2))
+        blue_pos = (adj_border[0] + scaled_field[0]/4, adj_border[1]/2)
+        yellow_pos = (adj_border[0] + 3/4*scaled_field[0], adj_border[1]/2)
+
+        self.draw_team_name_score(BLUE_TEAM, blue_pos)
+        self.draw_team_name_score(YELLOW_TEAM, yellow_pos)
 
         vs_text = gz.text('X', fontfamily='Arial', fontsize=35,
                           fontweight='bold', fill=BLACK_C,
                           xy=(scaled_field[0]/2 + adj_border[0], adj_border[1]/2))
 
+        card_pos = np.array([adj_border[0], adj_border[1]/2])
+        self.draw_yellow_cards(BLUE_TEAM, card_pos)
+
+        card_pos[0] = adj_border[0] + \
+            scaled_field[0] - self.scale_val(CARD_SZ)[0]
+        self.draw_yellow_cards(YELLOW_TEAM, card_pos)
+
         vs_text.draw(self.surface)
-        blue_text.draw(self.surface)
-        yellow_text.draw(self.surface)
+        self.draw_referee_command(scaled_field, adj_border)
+
+    def draw_team_name_score(self, team: str, pos: np.array):
+        color = YELLOW_C
+        if team == BLUE_TEAM:
+            color = BLUE_C
+        score = f'{self.referee_data.names[team]} {self.referee_data.goals[team]}'
+        team_text = gz.text(score, fontfamily='Arial', fontsize=25,
+                            fontweight='bold', fill=color, xy=pos)
+        team_text.draw(self.surface)
+
+    def draw_yellow_cards(self, team: str, pos: np.array):
+        card_sz = np.array(CARD_SZ)
+        card_sz = self.scale_val(card_sz)
+        text_color = YELLOW_C
+
+        if team == BLUE_TEAM:
+            text_color = BLUE_C
+
+        card_count = self.referee_data.yellow_cards[team]
+        card = gz.rectangle(card_sz[0], card_sz[1], fill=YELLOW_C, xy=pos)
+
+        count = gz.text(f'{card_count}', fontfamily='Arial', fontsize=25,
+                        fontweight='bold', fill=text_color,
+                        xy=(pos[0] + card_sz[0]*1.1, pos[1]))
+
+        card_indicator = gz.Group([card, count])
+        card_indicator.draw(self.surface)
+
+    def draw_referee_command(self, scaled_field: np.array, adj_border: np.array):
+        ref_cmd = gz.text(f'{self.referee_data.cmd}', fontfamily='Arial',
+                          fontsize=25, fontweight='bold', fill=BLACK_C,
+                          xy=(scaled_field[0]/2 + adj_border[0],
+                              scaled_field[1] + 3/2*adj_border[1]))
+        ref_cmd.draw(self.surface)
 
 # =============================================================================
 
