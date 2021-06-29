@@ -136,7 +136,7 @@ class DrawSSL(object):
                              xy=ball_p, fill=ORANGE_C)
             ball.draw(self.surface)
 
-            ball = gz.circle(self.scale_rad(BALL_RADIUS)*5,
+            ball = gz.circle(self.scale_rad(BALL_RADIUS)*10,
                              xy=ball_p, stroke=ORANGE_C, stroke_width=2)
             ball.draw(self.surface)
 
@@ -232,6 +232,7 @@ class DrawSSL(object):
 
         vs_text.draw(self.surface)
         self.draw_referee_command(scaled_field, adj_border)
+        self.draw_referee_stage(scaled_field, adj_border)
 
     def draw_team_name_score(self, team: str, pos: np.array):
         color = YELLOW_C
@@ -268,9 +269,11 @@ class DrawSSL(object):
         ref_cmd.draw(self.surface)
 
     def draw_referee_stage(self, scaled_field: np.array, adj_border: np.array):
-        ref_cmd = gz.text(f'{self.referee_data.stage}', fontfamily='Arial',
-                          fontsize=25, fontweight='bold', fill=BLACK_C,
-                          xy=(adj_border[0],
+        stage_str = self.referee_data.stage.replace('_', ' ')
+
+        ref_cmd = gz.text(f'{stage_str}', fontfamily='Arial',
+                          fontsize=16, fontweight='bold', fill=BLACK_C,
+                          xy=(adj_border[0] + 3/4*scaled_field[0],
                               scaled_field[1] + 3/2*adj_border[1]))
         ref_cmd.draw(self.surface)
 
