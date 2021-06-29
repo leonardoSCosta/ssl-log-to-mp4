@@ -262,8 +262,9 @@ class DrawSSL(object):
         card_indicator.draw(self.surface)
 
     def draw_referee_command(self, scaled_field: np.array, adj_border: np.array):
-        ref_cmd = gz.text(f'{self.referee_data.cmd}', fontfamily='Arial',
-                          fontsize=25, fontweight='bold', fill=BLACK_C,
+        ref_cmd_str = self.referee_data.cmd.replace('_', ' ')
+        ref_cmd = gz.text(f'{ref_cmd_str}', fontfamily='Arial',
+                          fontsize=20, fontweight='bold', fill=BLACK_C,
                           xy=(scaled_field[0]/2 + adj_border[0],
                               scaled_field[1] + 3/2*adj_border[1]))
         ref_cmd.draw(self.surface)

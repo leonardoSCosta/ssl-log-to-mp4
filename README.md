@@ -12,10 +12,11 @@ Tool that converts an SSL log (.log or .gz) to an MP4 video
 The dependencies can be install using the following command:
 
 ```shell
+sudo apt install python-pip ffmpeg libffi-dev
 pip3 install gizeh moviepy numpy
 ```
 
- or
+The pip3 command can also be replaced by:
 
 ```shell
 python3.8 -m pip install gizeh moviepy numpy
