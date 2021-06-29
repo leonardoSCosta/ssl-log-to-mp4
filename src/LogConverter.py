@@ -150,11 +150,11 @@ class LogConverter(object):
 
 if __name__ == "__main__":
     converter = LogConverter()
-#      frame_count, log_duration = converter.log_parser.get_log_duration()
-#      blue_print(
-#          f'Log file has {frame_count} frames and has {log_duration} seconds of gameplay')
+    frame_count, log_duration = converter.log_parser.get_log_duration()
+    blue_print(
+        f'Log file has {frame_count} frames and has {log_duration} seconds of gameplay')
 
-    field_clip = mpy.VideoClip(converter.create_video, duration=3)
+    field_clip = mpy.VideoClip(converter.create_video, duration=log_duration)
     field_clip.write_videofile(f'{splitext(converter.log_filename)[0]}.mp4',
                                fps=120)
 
