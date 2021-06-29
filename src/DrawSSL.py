@@ -21,6 +21,8 @@ C_BLUE_C = (102/255, 204/255, 255/255)  # = #66ccff
 YELLOW_C = (255/255, 255/255, 0)  # = #ffff00
 D_YELLOW_C = (153/255, 102/255, 0)  # = #996600
 
+RED_C = (255/255, 0, 0)
+
 GREEN_C = (153/255, 255/255, 153/255)  # = #99ff99
 D_GREEN_C = (0, 102/255, 0)  # = #006600
 
@@ -36,6 +38,7 @@ class RefereeData(object):
         self.stage = ''
         self.goals = {YELLOW_TEAM: 0, BLUE_TEAM: 0}
         self.yellow_cards = {YELLOW_TEAM: 0, BLUE_TEAM: 0}
+        self.red_cards = {YELLOW_TEAM: 0, BLUE_TEAM: 0}
         self.names = {YELLOW_TEAM: 'Unknown', BLUE_TEAM: 'Unknown'}
 
 
@@ -93,12 +96,13 @@ class DrawSSL(object):
 
 # =============================================================================
 
-    def set_referee_data(self, cmd, stage, team_name, goals, yellow_c):
+    def set_referee_data(self, cmd, stage, team_name, goals, yellow_c, red_c):
         self.referee_data.cmd = cmd
         self.referee_data.stage = stage
         self.referee_data.names = team_name
         self.referee_data.goals = goals
         self.referee_data.yellow_cards = yellow_c
+        self.referee_data.red_cards = red_c
 
 # =============================================================================
 
@@ -224,15 +228,17 @@ class DrawSSL(object):
                           xy=(scaled_field[0]/2 + adj_border[0], adj_border[1]/2))
 
         card_pos = np.array([adj_border[0], adj_border[1]/2])
-        self.draw_yellow_cards(BLUE_TEAM, card_pos)
+        self.draw_team_cards(BLUE_TEAM, card_pos)
 
         card_pos[0] = adj_border[0] + \
-            scaled_field[0] - self.scale_val(CARD_SZ)[0]
-        self.draw_yellow_cards(YELLOW_TEAM, card_pos)
+            scaled_field[0] - 4*self.scale_val(CARD_SZ)[0]
+        self.draw_team_cards(YELLOW_TEAM, card_pos)
 
         vs_text.draw(self.surface)
         self.draw_referee_command(scaled_field, adj_border)
         self.draw_referee_stage(scaled_field, adj_border)
+
+# =============================================================================
 
     def draw_team_name_score(self, team: str, pos: np.array):
         color = YELLOW_C
@@ -243,7 +249,16 @@ class DrawSSL(object):
                             fontweight='bold', fill=color, xy=pos)
         team_text.draw(self.surface)
 
-    def draw_yellow_cards(self, team: str, pos: np.array):
+# =============================================================================
+
+    def draw_team_cards(self, team: str, pos: np.array):
+        self.draw_card(team, pos, self.referee_data.yellow_cards[team],
+                       YELLOW_C)
+
+        pos[0] = pos[0] + 3*self.scale_val(CARD_SZ)[0]
+        self.draw_card(team, pos, self.referee_data.red_cards[team], RED_C)
+
+    def draw_card(self, team: str, pos: np.array, card_count: int, color):
         card_sz = np.array(CARD_SZ)
         card_sz = self.scale_val(card_sz)
         text_color = YELLOW_C
@@ -251,8 +266,7 @@ class DrawSSL(object):
         if team == BLUE_TEAM:
             text_color = BLUE_C
 
-        card_count = self.referee_data.yellow_cards[team]
-        card = gz.rectangle(card_sz[0], card_sz[1], fill=YELLOW_C, xy=pos)
+        card = gz.rectangle(card_sz[0], card_sz[1], fill=color, xy=pos)
 
         count = gz.text(f'{card_count}', fontfamily='Arial', fontsize=25,
                         fontweight='bold', fill=text_color,
@@ -261,11 +275,13 @@ class DrawSSL(object):
         card_indicator = gz.Group([card, count])
         card_indicator.draw(self.surface)
 
+# =============================================================================
+
     def draw_referee_command(self, scaled_field: np.array, adj_border: np.array):
         ref_cmd_str = self.referee_data.cmd.replace('_', ' ')
         ref_cmd = gz.text(f'{ref_cmd_str}', fontfamily='Arial',
                           fontsize=20, fontweight='bold', fill=BLACK_C,
-                          xy=(scaled_field[0]/2 + adj_border[0],
+                          xy=(scaled_field[0]/4 + adj_border[0],
                               scaled_field[1] + 3/2*adj_border[1]))
         ref_cmd.draw(self.surface)
 

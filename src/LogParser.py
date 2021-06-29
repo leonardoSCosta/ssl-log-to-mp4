@@ -45,6 +45,7 @@ class LogParser(object):
         self.team_name = {YELLOW_TEAM: 'Unknown', BLUE_TEAM: 'Unknown'}
         self.team_scores = {YELLOW_TEAM: 0, BLUE_TEAM: 0}
         self.team_yellow_cards = {YELLOW_TEAM: 0, BLUE_TEAM: 0}
+        self.team_red_cards = {YELLOW_TEAM: 0, BLUE_TEAM: 0}
         self.bytes_read = 0
 
         self.wrapper_frame = wrapper.SSL_WrapperPacket()
@@ -266,7 +267,8 @@ class LogParser(object):
                        'Stage': self.referee_frame.Stage.Name(self.referee_frame.stage),
                        'TeamNames': self.team_name,
                        'TeamScores': self.team_scores,
-                       'TeamYellowC': self.team_yellow_cards}
+                       'TeamYellowC': self.team_yellow_cards,
+                       'TeamRedC': self.team_red_cards}
 
         return ret_val
 
@@ -278,6 +280,7 @@ class LogParser(object):
             self.team_name[YELLOW_TEAM] = name
             self.team_scores[YELLOW_TEAM] = self.referee_frame.yellow.score
             self.team_yellow_cards[YELLOW_TEAM] = self.referee_frame.yellow.yellow_cards
+            self.team_red_cards[YELLOW_TEAM] = self.referee_frame.yellow.red_cards
         except Exception:
             pass
 
@@ -286,6 +289,7 @@ class LogParser(object):
             self.team_name[BLUE_TEAM] = name
             self.team_scores[BLUE_TEAM] = self.referee_frame.blue.score
             self.team_yellow_cards[BLUE_TEAM] = self.referee_frame.blue.yellow_cards
+            self.team_red_cards[BLUE_TEAM] = self.referee_frame.blue.red_cards
         except Exception:
             pass
 
