@@ -1,21 +1,19 @@
 #!/usr/bin/python3.8
-import json
 import argparse
 import time
+
 import moviepy.editor as mpy
 import numpy as np
 from os.path import isfile, splitext
 
-
 from LogParser import LogParser, LogData
 from DrawSSL import DrawSSL
 
-from aux.RobotBall import Robot, Ball, Position, BLUE_TEAM, YELLOW_TEAM, \
-    DISTANCE_THRESHOLD, INF
+from aux.RobotBall import Robot, Ball, Position, BLUE_TEAM, YELLOW_TEAM, INF
 from aux.utils import red_print, blue_print, green_print, purple_print
 
-DEBUG = False
 MAX_ROBOTS = 16
+VIDEO_FPS = 50
 
 
 class SpecialBotPosition(Position):
@@ -27,11 +25,17 @@ class SpecialBotPosition(Position):
 class LogConverter(object):
     def __init__(self):
         args = self.parse_args()
+        global VIDEO_FPS
+        VIDEO_FPS = args['video_fps']
+
         self.running = False
 
         self.log_filename = str(args['log_file'])
-        self.log_parser = LogParser(self.log_filename)
+        blue_print(f'[LOG INFO] Openning {self.log_filename}')
+        self.log_parser = LogParser(self.log_filename, VIDEO_FPS)
         # Init data
+        self.last_referee_cmd = 'STOP'
+        self.last_timestamp = 0
         self.ball = Ball()
         self.blue_robots = [Robot(team=BLUE_TEAM, robot_id=i)
                             for i in range(MAX_ROBOTS)]
@@ -43,13 +47,11 @@ class LogConverter(object):
 
     def parse_args(self):
         arg_parser = argparse.ArgumentParser()
-        if DEBUG:
-            arg_parser.add_argument('-f', '--log-file', required=False,
-                                    help='SSL Log file to be transformed into a mp4',
-                                    default='./log.log')
-        else:
-            arg_parser.add_argument('-f', '--log-file', required=True,
-                                    help='SSL Log file to be transformed into a mp4')
+        arg_parser.add_argument('-f', '--log-file', required=True,
+                                help='SSL Log file to be transformed into a mp4')
+        arg_parser.add_argument('-v', '--video-fps', required=False,
+                                help='FPS of the field. NOTE: this will influence the video speed',
+                                default=VIDEO_FPS)
 
         return vars(arg_parser.parse_args())
 
@@ -117,6 +119,7 @@ class LogConverter(object):
         if len(referee_data) > 0:
             self.draw.set_referee_data(referee_data['Command'],
                                        referee_data['Stage'],
+                                       referee_data['StageTime'],
                                        referee_data['TeamNames'],
                                        referee_data['TeamScores'],
                                        referee_data['TeamYellowC'],
@@ -124,22 +127,30 @@ class LogConverter(object):
 
 # =============================================================================
 
-    def create_video(self, t):
-        timestamp = 0
+    def get_filtered_log_data(self) -> LogData:
+        log_data = self.log_parser.get_log_data()
 
-        log_data = LogData()
+        if len(log_data.referee) > 0:
+            self.last_referee_cmd = log_data.referee['Command']
 
-        while not log_data.end:
+        while self.last_referee_cmd in ['STOP', 'HALT'] and not log_data.end:
             log_data = self.log_parser.get_log_data()
+            if len(log_data.referee) > 0:
+                self.last_referee_cmd = log_data.referee['Command']
 
-            if timestamp == 0:
-                timestamp = log_data.timestamp
+        self.last_timestamp = log_data.timestamp
+        return log_data
 
-            self.update_vision_data(log_data.detection, log_data.geometry)
-            self.update_referee_data(log_data.referee)
+# =============================================================================
 
-            timestamp = log_data.timestamp
-            return self.draw.render_field()
+    def create_video(self, t):
+        #          log_data = self.get_filtered_log_data()
+        log_data = self.log_parser.get_video_frame_data(t)
+
+        self.update_vision_data(log_data.detection, log_data.geometry)
+        self.update_referee_data(log_data.referee)
+
+        return self.draw.render_field()
 
 # =============================================================================
 
@@ -151,12 +162,14 @@ class LogConverter(object):
 
 if __name__ == "__main__":
     converter = LogConverter()
-    frame_count, log_duration = converter.log_parser.get_log_duration()
+    log_duration = converter.log_parser.get_log_duration()
     blue_print(
-        f'Log file has {frame_count} frames and has {log_duration} seconds of gameplay')
+        f'[LOG CONVERTER] Log file has {log_duration} seconds of gameplay')
+    blue_print(
+        f'[LOG CONVERTER] Generating video with {VIDEO_FPS} FPS, different FPS values will influence the video speed')
 
     field_clip = mpy.VideoClip(converter.create_video, duration=log_duration)
     field_clip.write_videofile(f'{splitext(converter.log_filename)[0]}.mp4',
-                               fps=120)
+                               fps=VIDEO_FPS)
 
     red_print('\nQuit')

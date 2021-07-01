@@ -36,6 +36,7 @@ class RefereeData(object):
     def __init__(self):
         self.cmd = ''
         self.stage = ''
+        self.stage_time = ''
         self.goals = {YELLOW_TEAM: 0, BLUE_TEAM: 0}
         self.yellow_cards = {YELLOW_TEAM: 0, BLUE_TEAM: 0}
         self.red_cards = {YELLOW_TEAM: 0, BLUE_TEAM: 0}
@@ -96,9 +97,10 @@ class DrawSSL(object):
 
 # =============================================================================
 
-    def set_referee_data(self, cmd, stage, team_name, goals, yellow_c, red_c):
+    def set_referee_data(self, cmd, stage, stage_time, team_name, goals, yellow_c, red_c):
         self.referee_data.cmd = cmd
         self.referee_data.stage = stage
+        self.referee_data.stage_time = stage_time
         self.referee_data.names = team_name
         self.referee_data.goals = goals
         self.referee_data.yellow_cards = yellow_c
@@ -237,6 +239,7 @@ class DrawSSL(object):
         vs_text.draw(self.surface)
         self.draw_referee_command(scaled_field, adj_border)
         self.draw_referee_stage(scaled_field, adj_border)
+        self.draw_referee_stage_time(scaled_field, adj_border)
 
 # =============================================================================
 
@@ -294,6 +297,12 @@ class DrawSSL(object):
                               scaled_field[1] + 3/2*adj_border[1]))
         ref_cmd.draw(self.surface)
 
+    def draw_referee_stage_time(self, scaled_field: np.array, adj_border: np.array):
+        ref_cmd = gz.text(f'{self.referee_data.stage_time}', fontfamily='Arial',
+                          fontsize=16, fontweight='bold', fill=BLACK_C,
+                          xy=(adj_border[0] + scaled_field[0]/2,
+                              scaled_field[1] + 3/2*adj_border[1]))
+        ref_cmd.draw(self.surface)
 # =============================================================================
 
     def update_robots(self, robots: [Robot], team: str):

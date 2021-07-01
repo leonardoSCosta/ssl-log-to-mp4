@@ -4,6 +4,7 @@ import time
 import datetime
 import numpy as np
 from os import path
+from copy import copy, deepcopy
 
 import ssl_vision_detection_pb2 as detection
 import ssl_vision_geometry_pb2 as geometry
@@ -28,18 +29,47 @@ MESSAGE_SSL_INDEX_2021 = 6
 
 
 class LogData(object):
-    def __init__(self):
-        self.detection = {}
-        self.referee = {}
-        self.geometry = {}
-        self.timestamp = 0
-        self.end = False
+    def __init__(self, detection={}, referee={}, geometry={}, timestamp=0,
+                 end=False):
+        self.detection = detection
+        self.referee = referee
+        self.geometry = geometry
+        self.timestamp = timestamp
+        self.end = end
+
+    def update_data(self, log_data):
+        if len(log_data.detection) > 0:
+            self.detection = log_data.detection
+        if len(log_data.referee) > 0:
+            self.referee = log_data.referee
+        if len(log_data.geometry) > 0:
+            self.geometry = log_data.geometry
+        self.timestamp = log_data.timestamp
+        self.end = log_data.end
+
+    def __deepcopy__(self, memo):  # memo is a dict of id's to copies
+        id_self = id(self)        # memoization avoids unnecesary recursion
+        _copy = memo.get(id_self)
+        if _copy is None:
+            _copy = type(self)(
+                deepcopy(self.detection, memo),
+                deepcopy(self.referee, memo),
+                deepcopy(self.geometry, memo),
+                deepcopy(self.timestamp, memo),
+                deepcopy(self.end, memo))
+            memo[id_self] = _copy
+        return _copy
 
 
 class LogParser(object):
-    def __init__(self, log_filename: str):
+    def __init__(self, log_filename: str, video_fps: int):
         self.log_file = None
         self.log_filename = log_filename
+        self.total_time = 0
+        self.real_fps = 0
+        self.video_fps = video_fps
+        self.frame_count = 0
+
         self.open_log_file()
 
         self.team_name = {YELLOW_TEAM: 'Unknown', BLUE_TEAM: 'Unknown'}
@@ -50,6 +80,8 @@ class LogParser(object):
 
         self.wrapper_frame = wrapper.SSL_WrapperPacket()
         self.referee_frame = referee.SSL_Referee()
+
+        self.filtered_log_data = []
 
 # =============================================================================
 
@@ -64,10 +96,12 @@ class LogParser(object):
             except Exception as expt:
                 red_print(f'Failed to open log file. Exception = {expt}')
                 quit(1)
+        else:
+            red_print(
+                f'[LOG ERROR] Invalid path: {self.log_filename} | {path.isfile(self.log_filename)}')
 
         if not self.check_log_file():
             quit(1)
-        self.log_size = path.getsize(self.log_filename)
 
 # =============================================================================
 
@@ -95,7 +129,7 @@ class LogParser(object):
 
     def get_msg_format(self):
         format = self.log_file.read(FILE_FORMAT_SIZE)
-        self.bytes_read += 32
+        self.bytes_read += 16
         return format
 
 # =============================================================================
@@ -130,22 +164,37 @@ class LogParser(object):
 
     def get_log_duration(self) -> (int, float):
         log_data = LogData()
-        frame_count = 0
+        log_data.referee['Command'] = 'HALT'
+        self.frame_count = 0
         timestamp = 0
-        last_timestamp = 0
+        last_cmd = 'HALT'
+        self.total_time = 0
+        all_frames = 0
 
         while not log_data.end:
-            log_data = self.get_log_data()
-            if timestamp == 0:
-                timestamp = log_data.timestamp
-            if log_data.timestamp > 0:
-                last_timestamp = log_data.timestamp
+            log_data.update_data(self.get_log_data())
+            last_cmd = log_data.referee['Command']
 
             if len(log_data.detection) > 0:
-                frame_count += 1
+                all_frames += 1
+                if last_cmd not in ['STOP', 'HALT']:
+                    self.frame_count += 1
+                    self.total_time += log_data.timestamp - timestamp
+                    timestamp = log_data.timestamp
+                    self.filtered_log_data.append(deepcopy(log_data))
 
-        self.open_log_file()
-        return frame_count, round(last_timestamp - timestamp)
+                else:
+                    timestamp = log_data.timestamp
+
+        self.real_fps = round(self.frame_count / self.total_time)
+#          self.total_time = round(self.total_time)
+        self.total_time = round(self.total_time * self.real_fps/self.video_fps)
+        self.real_fps = round(self.frame_count / self.total_time)
+
+        blue_print(
+            f'[LOG INFO] Total = {all_frames} frames | Non STOP/HALT = {self.frame_count} frames | Total time = {self.total_time} seconds')
+        return round(self.total_time)
+#          return round(self.frame_count/self.video_fps)
 
 # =============================================================================
 
@@ -263,8 +312,12 @@ class LogParser(object):
 
         if ref_ok:
             self.update_team_data()
+            stage_time = str(datetime.timedelta(
+                microseconds=self.referee_frame.stage_time_left))
+
             ret_val = {'Command': self.referee_frame.Command.Name(self.referee_frame.command),
                        'Stage': self.referee_frame.Stage.Name(self.referee_frame.stage),
+                       'StageTime': stage_time,
                        'TeamNames': self.team_name,
                        'TeamScores': self.team_scores,
                        'TeamYellowC': self.team_yellow_cards,
@@ -323,10 +376,13 @@ class LogParser(object):
             log_data.end = True
             self.log_file.close()
 
-#          blue_print(f'[LOG INFO] Progress: {self.get_file_progress()}', '\r')
         return log_data
+
 # =============================================================================
 
-    def get_file_progress(self) -> str:
-        progress = 100.0 * self.bytes_read/self.log_size
-        return '{:.2f} %'.format(progress)
+    def get_video_frame_data(self, t) -> LogData:
+        data_index = round(t*self.real_fps)
+
+        if data_index >= self.frame_count:
+            data_index = self.frame_count - 1
+        return self.filtered_log_data[data_index]
