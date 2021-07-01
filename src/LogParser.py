@@ -386,3 +386,8 @@ class LogParser(object):
         if data_index >= self.frame_count:
             data_index = self.frame_count - 1
         return self.filtered_log_data[data_index]
+
+# =============================================================================
+
+    def get_team_names(self) -> [str, str]:
+        return [self.team_name[BLUE_TEAM], self.team_name[YELLOW_TEAM]]

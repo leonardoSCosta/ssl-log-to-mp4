@@ -4,7 +4,8 @@ import time
 
 import moviepy.editor as mpy
 import numpy as np
-from os.path import isfile, splitext
+from os.path import isfile, splitext, join
+from os import makedirs, getcwd
 
 from LogParser import LogParser, LogData
 from DrawSSL import DrawSSL
@@ -14,6 +15,11 @@ from aux.utils import red_print, blue_print, green_print, purple_print
 
 MAX_ROBOTS = 16
 VIDEO_FPS = 50
+
+# Example
+# RoboCup 2021 Online @ Small Size League - Team A vs Team B - Part X
+FILENAME_FORMAT = ['RoboCup 2021 Online @ Small Size League - ',
+                   'vs', '- Part ']
 
 
 class SpecialBotPosition(Position):
@@ -27,6 +33,9 @@ class LogConverter(object):
         args = self.parse_args()
         global VIDEO_FPS
         VIDEO_FPS = int(args['video_fps'])
+        self.video_folder = join(getcwd(), 'Video')
+        makedirs(self.video_folder, exist_ok=True)
+        green_print(f'Saving video to {self.video_folder}')
 
         self.running = False
 
@@ -152,6 +161,15 @@ class LogConverter(object):
 
         return self.draw.render_field()
 
+    def generate_filename(self) -> str:
+        filename = FILENAME_FORMAT
+        team_names = self.log_parser.get_team_names()
+        filename.insert(1, team_names[0])
+        filename.insert(3, team_names[1])
+        filename.append('.mp4')
+
+        return join(self.video_folder, ''.join(filename))
+
 # =============================================================================
 
     def end_program(self):
@@ -169,7 +187,9 @@ if __name__ == "__main__":
         f'[LOG CONVERTER] Generating video with {VIDEO_FPS} FPS, different FPS values will influence the video speed')
 
     field_clip = mpy.VideoClip(converter.create_video, duration=log_duration)
-    field_clip.write_videofile(f'{splitext(converter.log_filename)[0]}.mp4',
-                               fps=VIDEO_FPS)
+
+    video_name = converter.generate_filename()
+    green_print(f'[LOG CONVERTER] Saving {video_name}')
+    field_clip.write_videofile(video_name, fps=VIDEO_FPS)
 
     red_print('\nQuit')
