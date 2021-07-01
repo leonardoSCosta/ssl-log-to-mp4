@@ -40,3 +40,12 @@ The video will be saved in the same folder as the log file, an example
 of the output of this tool can be seen below.
 
 [Video Output](./etc/example.mp4)
+
+The video frame rate can also be changed using the `-v` or `--video-fps`
+argument, but that will influence the video speed.
+
+By the default, stuff that happens during the **STOP** and **HALT** commands
+will be ignored.
+
+**NOTE**: The tool also accepts decompressed files, i.e. `.log`, and should
+detect that automatically using the file extension

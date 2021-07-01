@@ -26,7 +26,7 @@ class LogConverter(object):
     def __init__(self):
         args = self.parse_args()
         global VIDEO_FPS
-        VIDEO_FPS = args['video_fps']
+        VIDEO_FPS = int(args['video_fps'])
 
         self.running = False
 
