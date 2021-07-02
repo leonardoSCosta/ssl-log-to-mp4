@@ -59,7 +59,7 @@ class LogConverter(object):
         arg_parser.add_argument('-f', '--log-file', required=True,
                                 help='SSL Log file to be transformed into a mp4')
         arg_parser.add_argument('-v', '--video-fps', required=False,
-                                help='FPS of the field. NOTE: this will influence the video speed',
+                                help=f'FPS of the field. NOTE: this will influence the video speed. Default is {VIDEO_FPS} FPS',
                                 default=VIDEO_FPS)
 
         return vars(arg_parser.parse_args())
