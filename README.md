@@ -42,10 +42,15 @@ of the output of this tool can be seen below.
 [Video Output](./etc/example.mp4)
 
 The video frame rate can also be changed using the `-v` or `--video-fps`
-argument, but that will influence the video speed.
+argument.
 
 By the default, stuff that happens during the **STOP** and **HALT** commands
 will be ignored.
 
 **NOTE**: The tool also accepts decompressed files, i.e. `.log`, and should
 detect that automatically using the file extension
+
+The `create_log_videos.sh` can also be used to create the videos for many log
+files in just one batch, the script reads the file names from `log_list.txt`.
+Note that the full path must be provided, or, a relative path (with `../`).
+This is not the prettiest solution and it should be updated soon.

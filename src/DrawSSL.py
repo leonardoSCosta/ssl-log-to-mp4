@@ -1,6 +1,4 @@
 import gizeh as gz
-import time
-
 import numpy as np
 from math import sqrt, acos, pi, trunc, cos, sin
 
@@ -46,6 +44,7 @@ class RefereeData(object):
 class DrawSSL(object):
     def __init__(self):
         self.field_size = np.array(SCREEN_SIZE)
+        self.goal_size = np.array([0, 0])
         self.center_circle_radius = 100
         self.right_penalty = [[0, 0], [0, 0], [0, 0], [0, 0]]
         self.left_penalty = [[0, 0], [0, 0], [0, 0], [0, 0]]
@@ -69,6 +68,8 @@ class DrawSSL(object):
                                   bg_color=D_GREEN_C)
 
         scaled_field = self.scale(self.field_size)
+        self.draw_goal(scaled_field, 'left')
+        self.draw_goal(scaled_field, 'right')
         self.draw_field(scaled_field)
         self.draw_penalty(self.right_penalty, scaled_field)
         self.draw_penalty(self.left_penalty, scaled_field)
@@ -81,6 +82,11 @@ class DrawSSL(object):
 
     def set_field_size(self, new_size: [int, int]):
         self.field_size = np.array(new_size)
+
+# =============================================================================
+
+    def set_goal_size(self, new_size: [int, int]):
+        self.goal_size = np.array(new_size)
 
 # =============================================================================
 
@@ -129,6 +135,28 @@ class DrawSSL(object):
 
         field_rect.draw(self.surface)
         field_circle.draw(self.surface)
+
+# =============================================================================
+
+    def draw_goal(self, scaled_field: np.array, side: str):
+        goal_pos = (0, 0)
+        adj_border = self.scale_val(FIELD_BORDER)
+        scaled_goal = self.scale_val(self.goal_size)
+
+        if side == 'left':
+            goal_pos = (adj_border[0] - scaled_goal[0]/2,
+                        adj_border[1]+scaled_field[1]/2)
+        elif side == 'right':
+            goal_pos = (adj_border[0] + scaled_field[0] + scaled_goal[0]/2,
+                        adj_border[1]+scaled_field[1]/2)
+        else:
+            return
+
+        field_rect = gz.rectangle(scaled_goal[0], scaled_goal[1],
+                                  stroke=BLACK_C,
+                                  stroke_width=FIELD_LINE_PEN_SZ)
+        field_rect = field_rect.translate(xy=goal_pos)
+        field_rect.draw(self.surface)
 
 
 # =============================================================================

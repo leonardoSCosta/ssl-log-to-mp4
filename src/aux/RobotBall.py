@@ -8,7 +8,7 @@ BLUE_TEAM = 'BLUE'
 YELLOW_TEAM = 'YELLOW'
 BALL = 'ORANGE'
 
-MAX_FRAMES_UNSEEN = 50
+MAX_FRAMES_UNSEEN = 500
 DISTANCE_THRESHOLD = 35  # [mm]
 ORIENTATION_THRESHOLD = 10 * pi/180.0  # [rad]
 INF = 999999999999
@@ -74,7 +74,8 @@ class Robot(VisionObject):
 
     def __repr__(self):
         if self.in_vision():
-            return 'Robot {}/{} = {}'.format(self.id, self.team, self.pos)
+            return 'Robot {}/{} = {}'.format(self.id, self.team,
+                                             self.pos, self.unseen_frames)
         return ''
 
     def update(self,  **kargs):
@@ -95,16 +96,6 @@ class Robot(VisionObject):
 
         elif self.in_vision():
             self.unseen_frames = self.unseen_frames - 1
-
-    def compare(self, data: Robot):
-        if not self.in_vision():
-            return False
-
-        # Do not consider the robot id
-        if self.pos.distance(data.pos) <= DISTANCE_THRESHOLD and \
-                self.pos.distance_orientation(data.pos) <= ORIENTATION_THRESHOLD:
-            return True
-        return False
 
 # =============================================================================
 
@@ -138,9 +129,3 @@ class Ball(VisionObject):
             self.pos = pos
 
         self.unseen_frames = self.unseen_frames - 1
-
-    def compare(self, data: Ball):
-        if not self.in_vision():
-            return False
-
-        return self.pos.distance(data.pos) <= DISTANCE_THRESHOLD

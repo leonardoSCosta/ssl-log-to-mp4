@@ -1,19 +1,16 @@
 import gzip
 import struct
-import time
 import datetime
 import numpy as np
-from os import path
-from copy import copy, deepcopy
+from os.path import isfile, splitext
+from copy import deepcopy
 
 import ssl_vision_detection_pb2 as detection
 import ssl_vision_geometry_pb2 as geometry
 import ssl_wrapper_pb2 as wrapper
 import referee_pb2 as referee
 
-from ssl_vision_geometry_pb2 import SSL_GeometryData, SSL_GeometryFieldSize,\
-    SSL_FieldCircularArc
-
+from ssl_vision_geometry_pb2 import SSL_GeometryData
 from aux.utils import red_print, blue_print, green_print, purple_print
 from aux.RobotBall import BLUE_TEAM, YELLOW_TEAM
 
@@ -38,12 +35,11 @@ class LogData(object):
         self.end = end
 
     def update_data(self, log_data):
-        if len(log_data.detection) > 0:
-            self.detection = log_data.detection
+        self.detection = log_data.detection.copy()
         if len(log_data.referee) > 0:
-            self.referee = log_data.referee
+            self.referee = log_data.referee.copy()
         if len(log_data.geometry) > 0:
-            self.geometry = log_data.geometry
+            self.geometry = log_data.geometry.copy()
         self.timestamp = log_data.timestamp
         self.end = log_data.end
 
@@ -86,9 +82,9 @@ class LogParser(object):
 # =============================================================================
 
     def open_log_file(self):
-        if path.isfile(self.log_filename):
+        if isfile(self.log_filename):
             try:
-                if path.splitext(self.log_filename)[1] == '.gz':
+                if splitext(self.log_filename)[1] == '.gz':
                     self.log_file = gzip.open(self.log_filename, 'rb')
                 else:
                     self.log_file = open(self.log_filename, 'rb')
@@ -98,7 +94,7 @@ class LogParser(object):
                 quit(1)
         else:
             red_print(
-                f'[LOG ERROR] Invalid path: {self.log_filename} | {path.isfile(self.log_filename)}')
+                f'[LOG ERROR] Invalid path: {self.log_filename} | {isfile(self.log_filename)}')
 
         if not self.check_log_file():
             quit(1)
@@ -164,16 +160,14 @@ class LogParser(object):
 
     def get_log_duration(self) -> (int, float):
         log_data = LogData()
-        log_data.referee['Command'] = 'HALT'
-        self.frame_count = 0
-        timestamp = 0
+        self.frame_count = all_frames = timestamp = self.total_time = 0
         last_cmd = 'HALT'
-        self.total_time = 0
-        all_frames = 0
 
         while not log_data.end:
-            log_data.update_data(self.get_log_data())
-            last_cmd = log_data.referee['Command']
+            log_data.update_data(deepcopy(self.get_log_data()))
+
+            if len(log_data.referee) > 0:
+                last_cmd = log_data.referee['Command']
 
             if len(log_data.detection) > 0:
                 all_frames += 1
@@ -182,26 +176,20 @@ class LogParser(object):
                     self.total_time += log_data.timestamp - timestamp
                     timestamp = log_data.timestamp
                     self.filtered_log_data.append(deepcopy(log_data))
-
                 else:
                     timestamp = log_data.timestamp
 
         self.real_fps = round(self.frame_count / self.total_time)
-#          self.total_time = round(self.total_time)
-        self.total_time = round(self.total_time * self.real_fps/self.video_fps)
-        self.real_fps = round(self.frame_count / self.total_time)
-
+        self.total_time = round(self.total_time)
         blue_print(
             f'[LOG INFO] Total = {all_frames} frames | Non STOP/HALT = {self.frame_count} frames | Total time = {self.total_time} seconds')
-        return round(self.total_time)
-#          return round(self.frame_count/self.video_fps)
+        return self.total_time
 
 # =============================================================================
 
     def process_vision_log(self, bin_data) -> bool:
         if bin_data == None:
             return False
-
         data_ok = False
 
         if len(bin_data) > 0:
@@ -217,6 +205,8 @@ class LogParser(object):
 # =============================================================================
 
     def process_referee_log(self, bin_data) -> bool:
+        if bin_data == None:
+            return False
         data_ok = False
 
         if len(bin_data) > 0:
@@ -260,6 +250,8 @@ class LogParser(object):
 
         return frame_dict
 
+# =============================================================================
+
     def geometry_frame_to_dict(self, geometry_frame: geometry.SSL_GeometryData) -> dict():
         frame_dict = dict()
 
@@ -269,6 +261,9 @@ class LogParser(object):
         if geometry_frame.field.field_length != 0:
             frame_dict['field_size'] = [geometry_frame.field.field_length,
                                         geometry_frame.field.field_width]
+            frame_dict['goal_size'] = [geometry_frame.field.goal_depth,
+                                       geometry_frame.field.goal_width]
+
             frame_dict['right_penalty'] = [[0, 0], [0, 0], [0, 0], [0, 0]]
             frame_dict['left_penalty'] = [[0, 0], [0, 0], [0, 0], [0, 0]]
             frame_dict['center_circle'] = 0
@@ -291,8 +286,7 @@ class LogParser(object):
                 elif line.name == 'RightFieldRightPenaltyStretch':
                     frame_dict['right_penalty'][2] = [line.p2.x, line.p2.y]
                     frame_dict['right_penalty'][3] = [line.p1.x, line.p1.y]
-            return frame_dict
-        return None
+        return frame_dict
 
 # =============================================================================
 
@@ -302,7 +296,7 @@ class LogParser(object):
         if vis_ok:
             return (self.detection_frame_to_dict(self.wrapper_frame.detection),
                     self.geometry_frame_to_dict(self.wrapper_frame.geometry))
-        return (dict(), dict())
+        return ({}, {})
 
 # =============================================================================
 
@@ -328,6 +322,8 @@ class LogParser(object):
 # =============================================================================
 
     def update_team_data(self):
+        # try/except just to make sure it doesn't crash if the team name doesn't
+        # exist for some reason
         try:
             name = self.referee_frame.yellow.name
             self.team_name[YELLOW_TEAM] = name
@@ -386,8 +382,3 @@ class LogParser(object):
         if data_index >= self.frame_count:
             data_index = self.frame_count - 1
         return self.filtered_log_data[data_index]
-
-# =============================================================================
-
-    def get_team_names(self) -> [str, str]:
-        return [self.team_name[BLUE_TEAM], self.team_name[YELLOW_TEAM]]

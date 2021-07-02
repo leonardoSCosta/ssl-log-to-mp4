@@ -1,6 +1,7 @@
 #!/usr/bin/python3.8
 import argparse
-import time
+import datetime
+from pathlib import Path
 
 import moviepy.editor as mpy
 import numpy as np
@@ -14,18 +15,12 @@ from aux.RobotBall import Robot, Ball, Position, BLUE_TEAM, YELLOW_TEAM, INF
 from aux.utils import red_print, blue_print, green_print, purple_print
 
 MAX_ROBOTS = 16
-VIDEO_FPS = 50
+VIDEO_FPS = 60
 
 # Example
 # RoboCup 2021 Online @ Small Size League - Team A vs Team B - Part X
-FILENAME_FORMAT = ['RoboCup 2021 Online @ Small Size League - ',
-                   'vs', '- Part ']
-
-
-class SpecialBotPosition(Position):
-    def __init__(self):
-        super().__init__()
-        self.t = 0
+FILENAME_FORMAT = [f'RoboCup {datetime.datetime.utcnow().year} Online @ Small Size League - ',
+                   ' vs ', ' - Part ']
 
 
 class LogConverter(object):
@@ -33,24 +28,29 @@ class LogConverter(object):
         args = self.parse_args()
         global VIDEO_FPS
         VIDEO_FPS = int(args['video_fps'])
+
+        # Prepare Video Folder
         self.video_folder = join(getcwd(), 'Video')
         makedirs(self.video_folder, exist_ok=True)
         green_print(f'Saving video to {self.video_folder}')
 
-        self.running = False
-
+        # Get log filename
         self.log_filename = str(args['log_file'])
         blue_print(f'[LOG INFO] Openning {self.log_filename}')
         self.log_parser = LogParser(self.log_filename, VIDEO_FPS)
+
         # Init data
         self.last_referee_cmd = 'STOP'
         self.last_timestamp = 0
+        self.team_name = {YELLOW_TEAM: 'Unknown', BLUE_TEAM: 'Unknown'}
         self.ball = Ball()
         self.blue_robots = [Robot(team=BLUE_TEAM, robot_id=i)
                             for i in range(MAX_ROBOTS)]
         self.yellow_robots = [Robot(team=YELLOW_TEAM, robot_id=i)
                               for i in range(MAX_ROBOTS)]
-        self.init_drawings()
+
+        # Init field renderer
+        self.draw = DrawSSL()
 
 # =============================================================================
 
@@ -66,17 +66,14 @@ class LogConverter(object):
 
 # =============================================================================
 
-    def init_drawings(self):
-        self.draw = DrawSSL()
-        self.running = True
-
-# =============================================================================
-
     def update_vision_data(self, vision_data, geometry_data):
 
         if geometry_data != None:
             if 'field_size' in geometry_data.keys():
                 self.draw.set_field_size(geometry_data['field_size'])
+
+            if 'goal_size' in geometry_data.keys():
+                self.draw.set_goal_size(geometry_data['goal_size'])
 
             if 'center_circle' in geometry_data.keys():
                 self.draw.set_center_circle_radius(
@@ -126,6 +123,7 @@ class LogConverter(object):
 
     def update_referee_data(self, referee_data):
         if len(referee_data) > 0:
+            self.team_name = referee_data['TeamNames']
             self.draw.set_referee_data(referee_data['Command'],
                                        referee_data['Stage'],
                                        referee_data['StageTime'],
@@ -163,17 +161,22 @@ class LogConverter(object):
 
     def generate_filename(self) -> str:
         filename = FILENAME_FORMAT
-        team_names = self.log_parser.get_team_names()
-        filename.insert(1, team_names[0])
-        filename.insert(3, team_names[1])
-        filename.append('.mp4')
+        filename.insert(1, self.team_name[YELLOW_TEAM])
+        filename.insert(3, self.team_name[BLUE_TEAM])
+        i = 0
+        file_path = None
+        backup_filename = filename.copy()
 
-        return join(self.video_folder, ''.join(filename))
+        while True:
+            filename = backup_filename.copy()
+            filename.append(f'{i}.mp4')
+            file_path = Path(join(self.video_folder, ''.join(filename)))
 
-# =============================================================================
-
-    def end_program(self):
-        self.running = False
+            if file_path.exists():
+                i += 1
+            else:
+                break
+        return str(file_path.resolve())
 
 # =============================================================================
 
@@ -184,12 +187,13 @@ if __name__ == "__main__":
     blue_print(
         f'[LOG CONVERTER] Log file has {log_duration} seconds of gameplay')
     blue_print(
-        f'[LOG CONVERTER] Generating video with {VIDEO_FPS} FPS, different FPS values will influence the video speed')
+        f'[LOG CONVERTER] Generating video with {VIDEO_FPS} FPS')
 
     field_clip = mpy.VideoClip(converter.create_video, duration=log_duration)
 
     video_name = converter.generate_filename()
-    green_print(f'[LOG CONVERTER] Saving {video_name}')
     field_clip.write_videofile(video_name, fps=VIDEO_FPS)
+
+    green_print(f'\n[LOG CONVERTER] Saving {video_name}')
 
     red_print('\nQuit')
