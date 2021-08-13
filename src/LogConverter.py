@@ -3,27 +3,27 @@ import argparse
 import datetime
 from pathlib import Path
 
-import moviepy.editor as mpy
-import numpy as np
-from os.path import isfile, splitext, join
+from os.path import join
 from os import makedirs, getcwd
+import moviepy.editor as mpy
 
 from LogParser import LogParser, LogData
 from DrawSSL import DrawSSL
 
-from aux.RobotBall import Robot, Ball, Position, BLUE_TEAM, YELLOW_TEAM, INF
-from aux.utils import red_print, blue_print, green_print, purple_print
+from aux.RobotBall import Robot, Ball, BLUE_TEAM, YELLOW_TEAM
+from aux.utils import red_print, blue_print, green_print
 
 MAX_ROBOTS = 16
 VIDEO_FPS = 60
 
 # Example
 # RoboCup 2021 Online @ Small Size League - Team A vs Team B - Part X
-FILENAME_FORMAT = [f'RoboCup {datetime.datetime.utcnow().year} Online @ Small Size League - ',
+YEAR = datetime.datetime.utcnow().year
+FILENAME_FORMAT = [f'RoboCup {YEAR} Online @ Small Size League - ',
                    ' vs ', ' - Part ']
 
 
-class LogConverter(object):
+class LogConverter():
     def __init__(self):
         args = self.parse_args()
         global VIDEO_FPS
@@ -57,9 +57,11 @@ class LogConverter(object):
     def parse_args(self):
         arg_parser = argparse.ArgumentParser()
         arg_parser.add_argument('-f', '--log-file', required=True,
-                                help='SSL Log file to be transformed into a mp4')
+                                help='Log file to be transformed into a mp4')
         arg_parser.add_argument('-v', '--video-fps', required=False,
-                                help=f'FPS of the field. NOTE: this will influence the video speed. Default is {VIDEO_FPS} FPS',
+                                help=f'FPS of the field. NOTE: this will \
+                                influence the video speed. Default is \
+                                {VIDEO_FPS} FPS',
                                 default=VIDEO_FPS)
 
         return vars(arg_parser.parse_args())
@@ -68,7 +70,7 @@ class LogConverter(object):
 
     def update_vision_data(self, vision_data, geometry_data):
 
-        if geometry_data != None:
+        if geometry_data is not None:
             if 'field_size' in geometry_data.keys():
                 self.draw.set_field_size(geometry_data['field_size'])
 
@@ -86,7 +88,7 @@ class LogConverter(object):
                 self.draw.set_penalty_size(geometry_data['left_penalty'],
                                            'left')
 
-        if vision_data != None and len(vision_data) > 0:
+        if vision_data is not None and len(vision_data) > 0:
             data_keys = list(vision_data.keys())
             if 'ball' in data_keys:
                 self.ball.update(pos=vision_data['ball'])
