@@ -9,8 +9,10 @@ if __name__ == "__main__":
     converter = LogConverter(False)
     log_frames, _ = converter.log_parser.read_log_file()
 
+    # Se mudar para True ele vai mostrar TODOS os dados enquanto lê o arquivo
+    show_log_data = False
     for i in range(0, log_frames):
-        detection, geometry, referee = converter.get_log_data(i)
+        detection, geometry, referee = converter.get_log_data(i, show_log_data)
 
         # Exemplo mostrando a posição de todos os robôs do time Azul
         for robot in detection['bots']:

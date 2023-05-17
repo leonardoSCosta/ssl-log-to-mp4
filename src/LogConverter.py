@@ -11,7 +11,7 @@ from LogParser import LogParser, LogData
 from DrawSSL import DrawSSL
 
 from aux.RobotBall import Robot, Ball, BLUE_TEAM, YELLOW_TEAM
-from aux.utils import red_print, blue_print, green_print
+from aux.utils import red_print, blue_print, green_print, purple_print
 
 MAX_ROBOTS = 16
 VIDEO_FPS = 60
@@ -152,15 +152,16 @@ class LogConverter():
         return log_data
 # =============================================================================
 
-    def get_log_data(self, i):
+    def get_log_data(self, i, show_data=False):
         log_data = self.log_parser.get_data_by_frame(i)
 
-        # green_print("[LOG DATA] Detection at frame = {}\n{}".format(
-        #     i, log_data.detection))
-        # blue_print("[LOG DATA] Geometry at frame = {}\n{}".format(
-        #     i, log_data.geometry))
-        # purple_print("[LOG DATA] Referee at frame = {}\n{}".format(
-        #     i, log_data.referee))
+        if show_data:
+            green_print("[LOG DATA] Detection at frame = {}\n{}".format(
+                i, log_data.detection))
+            blue_print("[LOG DATA] Geometry at frame = {}\n{}".format(
+                i, log_data.geometry))
+            purple_print("[LOG DATA] Referee at frame = {}\n{}".format(
+                i, log_data.referee))
 
         return log_data.detection, log_data.geometry, log_data.referee
 
