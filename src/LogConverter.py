@@ -1,4 +1,4 @@
-#!/usr/bin/python3.8
+#!/usr/bin/python3.10
 import argparse
 import datetime
 from pathlib import Path
@@ -24,15 +24,16 @@ FILENAME_FORMAT = [f'RoboCup {YEAR} Online @ Small Size League - ',
 
 
 class LogConverter():
-    def __init__(self):
+    def __init__(self, generate_video=True):
         args = self.parse_args()
         global VIDEO_FPS
         VIDEO_FPS = int(args['video_fps'])
 
-        # Prepare Video Folder
-        self.video_folder = join(getcwd(), 'Video')
-        makedirs(self.video_folder, exist_ok=True)
-        green_print(f'Saving video to {self.video_folder}')
+        if generate_video:
+            # Prepare Video Folder
+            self.video_folder = join(getcwd(), 'Video')
+            makedirs(self.video_folder, exist_ok=True)
+            green_print(f'Saving video to {self.video_folder}')
 
         # Get log filename
         self.log_filename = str(args['log_file'])
@@ -149,6 +150,19 @@ class LogConverter():
 
         self.last_timestamp = log_data.timestamp
         return log_data
+# =============================================================================
+
+    def get_log_data(self, i):
+        log_data = self.log_parser.get_data_by_frame(i)
+
+        # green_print("[LOG DATA] Detection at frame = {}\n{}".format(
+        #     i, log_data.detection))
+        # blue_print("[LOG DATA] Geometry at frame = {}\n{}".format(
+        #     i, log_data.geometry))
+        # purple_print("[LOG DATA] Referee at frame = {}\n{}".format(
+        #     i, log_data.referee))
+
+        return log_data.detection, log_data.geometry, log_data.referee
 
 # =============================================================================
 
@@ -185,7 +199,7 @@ class LogConverter():
 
 if __name__ == "__main__":
     converter = LogConverter()
-    log_duration = converter.log_parser.get_log_duration()
+    log_duration = converter.log_parser.read_log_file()
     blue_print(
         f'[LOG CONVERTER] Log file has {log_duration} seconds of gameplay')
     blue_print(

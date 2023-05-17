@@ -138,7 +138,7 @@ class LogParser(object):
             header = self.get_log_header()
             version = self.get_log_version()
 
-            if(header == b'SSL_LOG_FILE'):
+            if (header == b'SSL_LOG_FILE'):
                 green_print(f'[LOG INFO] Header {header}')
                 fileOK = True
             else:
@@ -146,7 +146,7 @@ class LogParser(object):
                     f'[LOG ERROR] Wrong file header. Got header = {header}')
                 fileOK = False
 
-            if(version == 1):
+            if (version == 1):
                 green_print(f'[LOG INFO] Version {version}')
                 fileOK = True & fileOK
             else:
@@ -158,10 +158,11 @@ class LogParser(object):
 
 # =============================================================================
 
-    def get_log_duration(self) -> (int, float):
+    def read_log_file(self) -> (int, float):
         log_data = LogData()
         self.frame_count = all_frames = timestamp = self.total_time = 0
         last_cmd = 'HALT'
+        skipping_halt_stop = False
 
         while not log_data.end:
             log_data.update_data(deepcopy(self.get_log_data()))
@@ -172,23 +173,29 @@ class LogParser(object):
             if len(log_data.detection) > 0:
                 all_frames += 1
                 if last_cmd not in ['STOP', 'HALT']:
+                    blue_print(
+                        "[LOG INFO] Reading log file... | Frames = {}".format(round(self.frame_count)), '\r')
+                    skipping_halt_stop = False
                     self.frame_count += 1
                     self.total_time += log_data.timestamp - timestamp
                     timestamp = log_data.timestamp
                     self.filtered_log_data.append(deepcopy(log_data))
                 else:
                     timestamp = log_data.timestamp
+                    if not skipping_halt_stop:
+                        skipping_halt_stop = True
+                        red_print("\n[LOG INFO] Skipping Halt or Stop")
 
         self.real_fps = round(self.frame_count / self.total_time)
         self.total_time = round(self.total_time)
         blue_print(
             f'[LOG INFO] Total = {all_frames} frames | Non STOP/HALT = {self.frame_count} frames | Total time = {self.total_time} seconds')
-        return self.total_time
+        return self.frame_count, self.total_time
 
 # =============================================================================
 
     def process_vision_log(self, bin_data) -> bool:
-        if bin_data == None:
+        if bin_data is None:
             return False
         data_ok = False
 
@@ -205,7 +212,7 @@ class LogParser(object):
 # =============================================================================
 
     def process_referee_log(self, bin_data) -> bool:
-        if bin_data == None:
+        if bin_data is None:
             return False
         data_ok = False
 
@@ -378,6 +385,15 @@ class LogParser(object):
 
     def get_video_frame_data(self, t) -> LogData:
         data_index = round(t*self.real_fps)
+
+        if data_index >= self.frame_count:
+            data_index = self.frame_count - 1
+        return self.filtered_log_data[data_index]
+
+# =============================================================================
+
+    def get_data_by_frame(self, i) -> LogData:
+        data_index = i
 
         if data_index >= self.frame_count:
             data_index = self.frame_count - 1
