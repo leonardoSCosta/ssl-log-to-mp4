@@ -200,7 +200,7 @@ class LogConverter():
 
 if __name__ == "__main__":
     converter = LogConverter()
-    log_duration = converter.log_parser.read_log_file()
+    frames, log_duration = converter.log_parser.read_log_file()
     blue_print(
         f'[LOG CONVERTER] Log file has {log_duration} seconds of gameplay')
     blue_print(

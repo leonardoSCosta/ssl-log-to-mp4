@@ -6,7 +6,8 @@ from aux.RobotBall import Robot, Position, BLUE_TEAM, YELLOW_TEAM, BALL, INF
 from aux.utils import red_print, blue_print, green_print, purple_print
 
 FIELD_LINE_PEN_SZ = 6
-SCREEN_SIZE = [1024, 768]
+# SCREEN_SIZE = [1024, 768]
+SCREEN_SIZE = [1920, 1080]
 FIELD_BORDER = 500
 CARD_SZ = [150, 200]
 
